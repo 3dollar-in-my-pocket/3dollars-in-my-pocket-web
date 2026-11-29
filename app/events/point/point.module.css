@@ -230,6 +230,32 @@
   border-radius: 20px;
 }
 
+.prizeCardLink {
+  color: inherit;
+  text-decoration: none;
+}
+
+.prizeCardLink:active {
+  background: var(--gray-5);
+}
+
+.prizeMore {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--gray-60);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 14px;
+}
+
+.prizeMore::after {
+  content: '';
+  width: 12px;
+  height: 12px;
+  background: url('/events/point/icons/chevron-right.svg') center / contain no-repeat;
+}
+
 .prizeImage {
   position: relative;
   width: 100%;
@@ -671,6 +697,40 @@
   line-height: 17px;
 }
 
+.balanceLabelRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.refreshButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -6px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55);
+  cursor: pointer;
+}
+
+.refreshButton:disabled {
+  cursor: default;
+}
+
+.refreshing img {
+  animation: refreshSpin 0.8s linear infinite;
+}
+
+@keyframes refreshSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .balanceValue {
   margin: 0;
   font-size: 42px;
@@ -796,6 +856,22 @@
   font-size: 15px;
   font-weight: 700;
   line-height: 18px;
+}
+
+.prizeRowNameLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.prizeRowNameLink::after {
+  content: '';
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: url('/events/point/icons/chevron-right.svg') center / contain no-repeat;
 }
 
 .prizeRowWinners {

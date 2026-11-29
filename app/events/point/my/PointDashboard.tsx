@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { POINT_EVENT_PATH } from '@/src/config/PointEvent';
+import { findGoodsForRaffle, goodsPath } from '@/src/config/PointEventGoods';
 import type { PointHistory, PointHistoryPage, Raffle } from '@/src/models/PointEvent';
 import {
   createRequestKey,
@@ -108,6 +109,7 @@ export default function PointDashboard({
   const [hasAnyHistory, setHasAnyHistory] = useState(initialHistories.contents.length > 0);
   const [sheetRaffleId, setSheetRaffleId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [toast, setToast] = useState<{ message: string; success: boolean } | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** 필터를 빠르게 바꿀 때 늦게 도착한 이전 응답을 버리기 위한 요청 번호 */
@@ -168,14 +170,23 @@ export default function PointDashboard({
     }
   };
 
-  /** 잔액 · 오늘 적립 · 응모 목록 다시 조회. 갱신된 응모 목록을 돌려준다 */
-  const refreshStatus = async (): Promise<Raffle[] | null> => {
+  /** 잔액 · 오늘 적립 · 응모 목록 다시 조회. 실패하면 null */
+  const refreshStatus = async (): Promise<StatusData | null> => {
     const body = await requestJson<StatusData>('/api/events/point/status');
     if (body.status !== 'ok') return null;
     setBalance(body.data.balance);
     if (body.data.todayEarned !== null) setTodayEarned(body.data.todayEarned);
     if (body.data.raffles) setRaffles(body.data.raffles);
-    return body.data.raffles;
+    return body.data;
+  };
+
+  const refreshAll = async () => {
+    if (refreshing || submitting) return;
+    setRefreshing(true);
+    const [status] = await Promise.all([refreshStatus(), loadHistories(filter)]);
+    setRefreshing(false);
+    if (status) showToast('포인트를 새로 불러왔어요', true);
+    else showToast('포인트를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', false);
   };
 
   const enter = async (raffle: Raffle) => {
@@ -196,7 +207,7 @@ export default function PointDashboard({
     if (result.status === 'ok') {
       setSheetRaffleId(null);
       const count =
-        latest?.find((item) => item.raffleId === raffle.raffleId)?.entry.myEntryCount ??
+        latest?.raffles?.find((item) => item.raffleId === raffle.raffleId)?.entry.myEntryCount ??
         myEntryCount(raffle) + 1;
       showToast(`${raffle.title} 응모 ${count}회째예요`, true);
       return;
@@ -224,7 +235,7 @@ export default function PointDashboard({
         <div className={styles.pointCardWrap}>
           {isEmpty ? (
             <section className={`${styles.pointCard} ${styles.pointCardCompact}`}>
-              <BalanceText balance={balance} />
+              <BalanceText balance={balance} refreshing={refreshing} onRefresh={refreshAll} />
             </section>
           ) : (
             <section className={styles.pointCard}>
@@ -236,7 +247,7 @@ export default function PointDashboard({
                 className={styles.pointMascot}
                 priority
               />
-              <BalanceText balance={balance} />
+              <BalanceText balance={balance} refreshing={refreshing} onRefresh={refreshAll} />
               <div className={styles.summary}>
                 {todayEarned !== null && (
                   <div className={styles.summaryItem}>
@@ -257,8 +268,8 @@ export default function PointDashboard({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/events/point/icons/bell.svg" width={18} height={18} alt="" />
           <span>
-            당첨 발표는 <strong>{announceAt ? formatShortDate(announceAt) : '이벤트 종료 후'}</strong>에 앱
-            푸시로 알려드려요
+            당첨 발표는 <strong>{announceAt ? `${formatShortDate(announceAt)}에` : '이벤트 종료 후'}</strong>{' '}
+            완료 페이지와 푸시 알림으로 알려드려요
           </span>
         </p>
 
@@ -279,6 +290,7 @@ export default function PointDashboard({
               const cost = raffleCost(raffle);
               const affordable = cost === null || balance >= cost;
               const enterable = raffle.entry.enterable;
+              const goods = findGoodsForRaffle(raffle);
               return (
                 <article key={raffle.raffleId} className={styles.prizeRow}>
                   <div className={styles.thumb}>
@@ -287,7 +299,15 @@ export default function PointDashboard({
                     )}
                   </div>
                   <div className={styles.prizeRowText}>
-                    <h3 className={styles.prizeRowName}>{raffle.title}</h3>
+                    <h3 className={styles.prizeRowName}>
+                      {goods ? (
+                        <Link className={styles.prizeRowNameLink} href={goodsPath(goods.slug)}>
+                          {raffle.title}
+                        </Link>
+                      ) : (
+                        raffle.title
+                      )}
+                    </h3>
                     {(raffle.winnerCount !== null || cost !== null) && (
                       <p className={styles.prizeRowWinners}>
                         {[
@@ -377,10 +397,30 @@ export default function PointDashboard({
   );
 }
 
-function BalanceText({ balance }: { balance: number }) {
+function BalanceText({
+  balance,
+  refreshing,
+  onRefresh,
+}: {
+  balance: number;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
   return (
     <div className={styles.balance}>
-      <p className={styles.balanceLabel}>내 포인트</p>
+      <div className={styles.balanceLabelRow}>
+        <p className={styles.balanceLabel}>내 포인트</p>
+        <button
+          type="button"
+          className={refreshing ? `${styles.refreshButton} ${styles.refreshing}` : styles.refreshButton}
+          onClick={onRefresh}
+          disabled={refreshing}
+          aria-label="포인트 새로고침"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/events/point/icons/refresh.svg" width={16} height={16} alt="" />
+        </button>
+      </div>
       <p className={styles.balanceValue}>
         {balance.toLocaleString('ko-KR')}
         <span className={styles.balanceUnit}>P</span>
