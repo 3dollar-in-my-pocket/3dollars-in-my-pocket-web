@@ -14,7 +14,6 @@ export type Goods = {
   tagline: string;
   intro: string;
   images: GoodsImage[];
-  photoPending: boolean;
   features: GoodsFeature[];
   specs: GoodsSpec[];
   notes: string[];
@@ -37,7 +36,6 @@ export const POINT_EVENT_GOODS: Goods[] = [
       { src: '/events/point/goods/keyring-5.jpg', alt: '쟁반 위에 놓인 붕어빵 키링 여러 개' },
       { src: '/events/point/goods/keyring-6.jpg', alt: '붕어빵 틀 위에 놓인 키링 두 개' },
     ],
-    photoPending: false,
     features: [
       {
         title: '태그 한 번이면 붕어빵 지도',
@@ -76,7 +74,6 @@ export const POINT_EVENT_GOODS: Goods[] = [
     intro:
       '진짜 붕어빵처럼 속이 팥으로 꽉 찬 핫팩이에요. 전자레인지에 데우면 손이 금방 따뜻해지고, 식으면 다시 데워서 계속 쓸 수 있어요.',
     images: [],
-    photoPending: true,
     features: [
       {
         title: '전자레인지 1~2분이면 따끈',
@@ -84,7 +81,7 @@ export const POINT_EVENT_GOODS: Goods[] = [
       },
       {
         title: '속에 진짜 팥이 들어 있어요',
-        description: '안에 실제 팥을 채운 유기농 핫팩이에요. 진짜 붕어빵처럼 팥이 꽉 찼어요.',
+        description: '실제 팥이 들어 있어요. 진짜 붕어빵처럼 속이 팥으로 꽉 찼어요.',
       },
     ],
     specs: [
