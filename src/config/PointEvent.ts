@@ -26,9 +26,9 @@ export const POINT_EVENT_SCHEDULE: {
   claimDeadline: string | null;
   shippingFrom: string | null;
 } = {
-  startAt: '2026-11-30T00:00:00+09:00',
-  endAt: '2026-12-13T23:59:59+09:00',
-  announceAt: null,
+  startAt: '2026-12-03T00:00:00+09:00',
+  endAt: '2026-12-16T23:59:59+09:00',
+  announceAt: '2026-12-21T00:00:00+09:00',
   claimDeadline: null,
   shippingFrom: null,
 };

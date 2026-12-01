@@ -66,7 +66,6 @@ export default async function GoodsDetailPage({ params }: { params: Promise<Para
               unoptimized={heroImage.src.startsWith('http')}
             />
           ) : null}
-          {goods.photoPending && <span className={goodsStyles.photoPending}>실물 사진은 곧 올라와요</span>}
         </div>
 
         <section className={goodsStyles.summary}>
