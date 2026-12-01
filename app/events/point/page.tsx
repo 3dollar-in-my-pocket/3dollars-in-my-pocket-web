@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { POINT_EVENT_MY_PATH, POINT_EVENT_SCHEDULE } from '@/src/config/PointEvent';
+import { findGoodsForRaffle, goodsPath } from '@/src/config/PointEventGoods';
 import type { MissionGroupMissions, Raffle } from '@/src/models/PointEvent';
 import { readPageAuth } from '@/src/server/authorizedApi';
 import { fetchMissions, fetchRaffles } from '@/src/server/pointEvent';
@@ -78,30 +79,47 @@ async function PrizeSection({ rafflesPromise }: { rafflesPromise: Promise<Raffle
         </p>
       ) : (
         <div className={styles.prizeGrid}>
-          {raffles.map((raffle) => (
-            <article key={raffle.raffleId} className={styles.prizeCard}>
-              <div className={styles.prizeImage}>
-                {raffle.image && (
-                  <Image
-                    src={raffle.image.imageUrl}
-                    alt={raffle.title}
-                    fill
-                    sizes="(max-width: 480px) 40vw, 180px"
-                    unoptimized
-                  />
-                )}
-              </div>
-              <div className={styles.prizeText}>
-                <h3 className={styles.prizeName}>{raffle.title}</h3>
-                {raffle.description && (
-                  <p className={styles.prizeDescription}>{raffle.description}</p>
-                )}
-                {raffle.winnerCount !== null && (
-                  <span className={styles.pill}>추첨 {raffle.winnerCount}명</span>
-                )}
-              </div>
-            </article>
-          ))}
+          {raffles.map((raffle) => {
+            const goods = findGoodsForRaffle(raffle);
+            const card = (
+              <>
+                <div className={styles.prizeImage}>
+                  {raffle.image && (
+                    <Image
+                      src={raffle.image.imageUrl}
+                      alt={raffle.title}
+                      fill
+                      sizes="(max-width: 480px) 40vw, 180px"
+                      unoptimized
+                    />
+                  )}
+                </div>
+                <div className={styles.prizeText}>
+                  <h3 className={styles.prizeName}>{raffle.title}</h3>
+                  {raffle.description && (
+                    <p className={styles.prizeDescription}>{raffle.description}</p>
+                  )}
+                  {raffle.winnerCount !== null && (
+                    <span className={styles.pill}>추첨 {raffle.winnerCount}명</span>
+                  )}
+                  {goods && <span className={styles.prizeMore}>자세히 보기</span>}
+                </div>
+              </>
+            );
+            return goods ? (
+              <Link
+                key={raffle.raffleId}
+                href={goodsPath(goods.slug)}
+                className={`${styles.prizeCard} ${styles.prizeCardLink}`}
+              >
+                {card}
+              </Link>
+            ) : (
+              <article key={raffle.raffleId} className={styles.prizeCard}>
+                {card}
+              </article>
+            );
+          })}
         </div>
       )}
     </section>
@@ -167,7 +185,10 @@ export default async function PointEventPage() {
 
   const timeline = [
     { title: '포인트 적립 · 응모', description: period },
-    { title: '당첨 발표', description: `${announce} · 앱 푸시와 내 포인트 페이지에서` },
+    {
+      title: '당첨 발표',
+      description: `${announceAt ? announce : '이벤트 종료 후'} · 완료 페이지와 푸시 알림으로`,
+    },
     {
       title: '받으실 정보 입력',
       description: claimDeadline
@@ -228,7 +249,7 @@ export default async function PointEventPage() {
             </div>
             <div className={styles.infoRow}>
               <span>당첨 발표</span>
-              <span>{announce}</span>
+              <span>{announceAt ? announce : '이벤트 종료 후'}</span>
             </div>
           </div>
         </section>
@@ -255,7 +276,7 @@ export default async function PointEventPage() {
               },
               {
                 title: '당첨 발표 확인하기',
-                description: `${announceAt ? announce : '발표일'}에 앱 푸시로 알려드려요. 내 포인트 페이지에서도 확인할 수 있어요.`,
+                description: `당첨 발표는 ${announceAt ? `${announce}에` : '이벤트 종료 후'} 완료 페이지와 푸시 알림으로 알려드려요.`,
               },
             ].map((item, index) => (
               <li key={item.title} className={styles.stepCard}>
