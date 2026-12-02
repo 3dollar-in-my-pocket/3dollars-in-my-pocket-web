@@ -11,7 +11,7 @@ type ClaimState =
   | { phase: 'claimed'; reward: Reward }
   | { phase: 'failed'; message: string };
 
-const WAVVE_URL = 'https://www.wavve.com';
+const WAVVE_URL = 'https://www.wavve.com/coupon/register';
 
 export default function ClaimReward({ code }: { code: string }) {
   const [state, setState] = useState<ClaimState>({ phase: 'idle' });
