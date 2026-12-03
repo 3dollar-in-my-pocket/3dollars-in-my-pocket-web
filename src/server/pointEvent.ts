@@ -16,6 +16,7 @@ import type {
   RecipientRequest,
 } from '@/src/models/PointEvent';
 import { requestWithToken } from '@/src/server/authorizedApi';
+import { kstTodayRange } from '@/src/utils/pointEvent';
 
 type Auth = { token: string; userAgent: string | null };
 
@@ -83,8 +84,8 @@ export function fetchPointChange(
 const rafflePath = `/api/v1/raffles/${encodeURIComponent(RAFFLE_TICKET)}`;
 
 /** 응모 대상 목록 — 로그인 없이 부른다 (이벤트 소개 페이지 경품 카드) */
-export function fetchRaffles({ userAgent }: { userAgent: string | null }) {
-  return requestWithToken<{ contents: Raffle[] }>(rafflePath, { token: null, userAgent });
+export function fetchRaffles({ userAgent }: { userAgent: string | null }, revalidate?: number) {
+  return requestWithToken<{ contents: Raffle[] }>(rafflePath, { token: null, userAgent, revalidate });
 }
 
 /** 응모 대상 목록 + 내 응모 횟수 (includeMy=true 라 로그인 필수) */
@@ -94,6 +95,15 @@ export function fetchMyRaffles({ token, userAgent }: Auth) {
     userAgent,
     searchParams: new URLSearchParams({ includeMy: 'true' }),
   });
+}
+
+export async function fetchPointStatus(session: Auth) {
+  const [balance, change, raffles] = await Promise.all([
+    fetchPointBalance(session),
+    fetchPointChange(session, kstTodayRange()),
+    fetchMyRaffles(session),
+  ]);
+  return { balance, change, raffles };
 }
 
 /**

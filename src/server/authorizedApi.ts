@@ -31,6 +31,7 @@ type RequestOptions = {
   userAgent: string | null;
   searchParams?: URLSearchParams;
   body?: unknown;
+  revalidate?: number;
 };
 
 /**
@@ -39,7 +40,7 @@ type RequestOptions = {
  */
 export async function requestWithToken<T>(
   pathname: string,
-  { method = 'GET', token, userAgent, searchParams, body }: RequestOptions
+  { method = 'GET', token, userAgent, searchParams, body, revalidate }: RequestOptions
 ): Promise<ApiResult<T>> {
   try {
     const response = await fetch(createApiUrl(pathname, searchParams), {
@@ -50,7 +51,9 @@ export async function requestWithToken<T>(
         ...(userAgent ? { 'User-Agent': userAgent } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
-      cache: 'no-store',
+      ...(method === 'GET' && !token && revalidate !== undefined
+        ? { next: { revalidate } }
+        : { cache: 'no-store' }),
     });
     const envelope = (await response.json().catch(() => ({}))) as ApiEnvelope<T>;
 

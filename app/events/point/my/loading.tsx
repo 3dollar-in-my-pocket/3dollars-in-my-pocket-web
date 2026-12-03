@@ -1,5 +1,6 @@
 import Skeleton from '../_components/Skeleton';
 import styles from '../point.module.css';
+import PointHeader from './PointHeader';
 
 /** 내 포인트 로딩 화면 — 고정 정보(제목)는 그대로 보여주고 서버 데이터 자리만 비워 둔다. */
 export default function MyPointLoading() {
@@ -9,13 +10,7 @@ export default function MyPointLoading() {
         내 포인트를 불러오는 중이에요
       </p>
       <div className={styles.content}>
-        <header className={styles.header}>
-          <h1 className={styles.headerTitle}>포인트 이벤트</h1>
-          {/* 실제 화면의 「이벤트 안내」 링크 높이(44px)만큼 자리를 잡아 둔다 */}
-          <span style={{ display: 'flex', alignItems: 'center', height: 44 }}>
-            <Skeleton width={72} height={20} />
-          </span>
-        </header>
+        <PointHeader />
 
         <div className={styles.pointCardWrap}>
           <div className={styles.skeletonPointCard}>

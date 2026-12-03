@@ -174,3 +174,24 @@ export type AddressSearchPage = {
   contents: AddressSearchResult[];
   cursor: { nextCursor?: string | null; hasMore: boolean };
 };
+
+export type PointStatus = {
+  balance: number;
+  todayEarned: number | null;
+  raffles: Raffle[] | null;
+};
+
+export type MyPointDashboard =
+  | ({ view: 'points' } & PointStatus)
+  | { view: 'winner'; status: WinnerStatus; prize: WonPrize | null }
+  | { view: 'loser'; raffles: Raffle[]; totalEarned: number | null };
+
+/** 당첨 경품 — 서버 응모 대상 값 (어떤 경품인지 알 수 없으면 null) */
+export type WonPrize = { name: string; imageUrl: string | null };
+
+/**
+ * - needsInfo: RECIPIENT_INFO 이고 아직 등록 전 → 입력 폼
+ * - claimed: 이미 등록함 → 제출 완료 (수정 불가)
+ * - otherMethod: 수령 정보를 받지 않는 지급 방식(REWARD_KEY·모르는 값) → 별도 안내
+ */
+export type WinnerStatus = 'needsInfo' | 'claimed' | 'otherMethod';
