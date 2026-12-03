@@ -4,7 +4,7 @@ import { fetchPointHistories } from '@/src/server/pointEvent';
 import { toRouteResponse, unauthorizedResponse } from '@/src/server/routeResponse';
 import { HISTORY_FILTER_TYPES, parseHistoryFilter } from '@/src/utils/pointEvent';
 
-export async function GET(request: NextRequest) {
+async function loadHistories(request: NextRequest) {
   const { token, userAgent } = readRequestAuth(request);
   if (!token) return unauthorizedResponse();
 
@@ -16,4 +16,10 @@ export async function GET(request: NextRequest) {
       { cursor: searchParams.get('cursor'), filterTypes: HISTORY_FILTER_TYPES[filter] }
     )
   );
+}
+
+export async function GET(request: NextRequest) {
+  const response = await loadHistories(request);
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
 }

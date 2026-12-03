@@ -1,9 +1,8 @@
 'use client';
 
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
 import { useCallback, useRef, useState } from 'react';
-import type { AddressSearchResult, RecipientForm } from '@/src/models/PointEvent';
+import type { AddressSearchResult, RecipientForm, WinnerStatus, WonPrize } from '@/src/models/PointEvent';
 import {
   formatPhone,
   formatShortDate,
@@ -31,16 +30,6 @@ type SubmitResponse =
   | { status: 'already_claimed'; message?: string }
   | { status: 'error'; message?: string };
 
-/** 당첨 경품 — 서버 응모 대상 값 (어떤 경품인지 알 수 없으면 null) */
-export type WonPrize = { name: string; imageUrl: string | null };
-
-/**
- * - needsInfo: RECIPIENT_INFO 이고 아직 등록 전 → 입력 폼
- * - claimed: 이미 등록함 → 제출 완료 (수정 불가)
- * - otherMethod: 수령 정보를 받지 않는 지급 방식(REWARD_KEY·모르는 값) → 별도 안내
- */
-export type WinnerStatus = 'needsInfo' | 'claimed' | 'otherMethod';
-
 type Phase = 'editing' | 'submitting' | 'done';
 
 /** B-2. 당첨 · 수령 정보 입력 */
@@ -53,7 +42,6 @@ export default function WinnerForm({
   status: WinnerStatus;
   claimDeadline: string | null;
 }) {
-  const router = useRouter();
   const [form, setForm] = useState<RecipientForm>(EMPTY_FORM);
   const [phase, setPhase] = useState<Phase>('editing');
   const [error, setError] = useState<string | null>(null);
@@ -76,8 +64,6 @@ export default function WinnerForm({
     setNotice(message);
     setPhase('done');
     window.scrollTo({ top: 0 });
-    // 등록 응답에는 상태가 없으므로 my-result 를 다시 불러 claimed 를 반영한다.
-    router.refresh();
   };
 
   const submit = async () => {

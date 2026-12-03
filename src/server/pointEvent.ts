@@ -16,6 +16,7 @@ import type {
   RecipientRequest,
 } from '@/src/models/PointEvent';
 import { requestWithToken } from '@/src/server/authorizedApi';
+import { kstTodayRange } from '@/src/utils/pointEvent';
 
 type Auth = { token: string; userAgent: string | null };
 
@@ -94,6 +95,15 @@ export function fetchMyRaffles({ token, userAgent }: Auth) {
     userAgent,
     searchParams: new URLSearchParams({ includeMy: 'true' }),
   });
+}
+
+export async function fetchPointStatus(session: Auth) {
+  const [balance, change, raffles] = await Promise.all([
+    fetchPointBalance(session),
+    fetchPointChange(session, kstTodayRange()),
+    fetchMyRaffles(session),
+  ]);
+  return { balance, change, raffles };
 }
 
 /**

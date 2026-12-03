@@ -3,9 +3,9 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { POINT_EVENT_PATH } from '@/src/config/PointEvent';
+import { POINT_EVENT_SCHEDULE } from '@/src/config/PointEvent';
 import { findGoodsForRaffle, goodsPath } from '@/src/config/PointEventGoods';
-import type { PointHistory, PointHistoryPage, Raffle } from '@/src/models/PointEvent';
+import type { PointHistory, PointHistoryPage, PointStatus, Raffle } from '@/src/models/PointEvent';
 import {
   createRequestKey,
   formatDayHeader,
@@ -16,22 +16,13 @@ import {
   groupByDay,
   historyTitle,
   myEntryCount,
+  parseDate,
   raffleCost,
   type HistoryFilter,
 } from '@/src/utils/pointEvent';
 import styles from '../point.module.css';
 import EntrySheet from './EntrySheet';
-
-type Props = {
-  initialBalance: number;
-  initialHistories: PointHistoryPage;
-  /** null 이면 응모 목록을 불러오지 못한 상태 */
-  initialRaffles: Raffle[] | null;
-  /** 오늘(KST) 포인트 순증감. null 이면 불러오지 못한 상태 */
-  initialTodayEarned: number | null;
-  endAt: string | null;
-  announceAt: string | null;
-};
+import PointHeader from './PointHeader';
 
 type ApiBody<T> =
   | { status: 'ok'; data: T }
@@ -43,7 +34,7 @@ type EntryBody =
   | { status: 'unauthorized' }
   | { status: 'error'; retryable: boolean; code?: string; message?: string };
 
-type StatusData = { balance: number; todayEarned: number | null; raffles: Raffle[] | null };
+const EMPTY_CURSOR: PointHistoryPage['cursor'] = { nextCursor: null, hasMore: false };
 
 const FILTERS: { value: HistoryFilter; label: string }[] = [
   { value: 'ALL', label: '전체' },
@@ -58,11 +49,15 @@ const ENTRY_ATTEMPTS = 3;
 
 async function requestJson<T>(input: string, init?: RequestInit): Promise<ApiBody<T>> {
   try {
-    const response = await fetch(input, { credentials: 'same-origin', ...init });
+    const response = await fetch(input, { credentials: 'same-origin', cache: 'no-store', ...init });
     return (await response.json()) as ApiBody<T>;
   } catch {
     return { status: 'error', message: NETWORK_MESSAGE };
   }
+}
+
+function requestFirstHistoryPage(filter: HistoryFilter, signal?: AbortSignal) {
+  return requestJson<PointHistoryPage>(`/api/events/point/histories?filter=${filter}`, { signal });
 }
 
 /**
@@ -91,22 +86,22 @@ async function postEntry(raffleId: string): Promise<EntryBody> {
 }
 
 export default function PointDashboard({
-  initialBalance,
-  initialHistories,
-  initialRaffles,
-  initialTodayEarned,
-  endAt,
-  announceAt,
-}: Props) {
-  const [balance, setBalance] = useState(initialBalance);
-  const [todayEarned, setTodayEarned] = useState(initialTodayEarned);
-  const [raffles, setRaffles] = useState(initialRaffles);
-  const [histories, setHistories] = useState<PointHistory[]>(initialHistories.contents);
-  const [cursor, setCursor] = useState(initialHistories.cursor);
+  initialStatus,
+  onSessionExpired,
+}: {
+  initialStatus: PointStatus;
+  onSessionExpired: () => void;
+}) {
+  const [balance, setBalance] = useState(initialStatus.balance);
+  const [todayEarned, setTodayEarned] = useState(initialStatus.todayEarned);
+  const [raffles, setRaffles] = useState(initialStatus.raffles);
+  const [histories, setHistories] = useState<PointHistory[]>([]);
+  const [cursor, setCursor] = useState(EMPTY_CURSOR);
   const [filter, setFilter] = useState<HistoryFilter>('ALL');
-  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyLoading, setHistoryLoading] = useState(true);
+  const [historyError, setHistoryError] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [hasAnyHistory, setHasAnyHistory] = useState(initialHistories.contents.length > 0);
+  const [hasAnyHistory, setHasAnyHistory] = useState<boolean | null>(null);
   const [sheetRaffleId, setSheetRaffleId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -126,30 +121,56 @@ export default function PointDashboard({
   }, []);
 
   const groups = useMemo(() => groupByDay(histories), [histories]);
-  const isEmpty = balance === 0 && !hasAnyHistory;
+  const isEmpty = balance === 0 && hasAnyHistory === false;
+  const { announceAt } = POINT_EVENT_SCHEDULE;
+  const endAt = POINT_EVENT_SCHEDULE.endAt ?? raffles
+    ?.map((raffle) => raffle.endDateTime)
+    .sort((a, b) => parseDate(a).getTime() - parseDate(b).getTime())
+    .at(-1) ?? null;
   const sheetRaffle = raffles?.find((raffle) => raffle.raffleId === sheetRaffleId) ?? null;
 
-  /** 필터 탭의 첫 페이지부터 다시 불러온다 (커서는 필터마다 따로라 이어 쓰면 항목이 빠진다) */
-  const loadHistories = async (nextFilter: HistoryFilter) => {
-    const requestId = ++historyRequest.current;
-    setHistoryLoading(true);
-    const body = await requestJson<PointHistoryPage>(`/api/events/point/histories?filter=${nextFilter}`);
+  /** 이전 필터의 응답이 현재 내역을 덮어쓰지 않도록 한다. */
+  const applyHistoryPage = useCallback((
+    body: ApiBody<PointHistoryPage>,
+    nextFilter: HistoryFilter,
+    requestId: number,
+    initial = false,
+  ) => {
     if (requestId !== historyRequest.current) return;
     setHistoryLoading(false);
+    setHistoryError(body.status !== 'ok');
     if (body.status === 'ok') {
       setHistories(body.data.contents);
       setCursor(body.data.cursor);
       if (nextFilter === 'ALL') setHasAnyHistory(body.data.contents.length > 0);
+    } else if (body.status === 'unauthorized' && initial) {
+      onSessionExpired();
     } else {
       showToast(body.status === 'unauthorized' ? EXPIRED_MESSAGE : '내역을 불러오지 못했어요.', false);
     }
+  }, [onSessionExpired, showToast]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const requestId = ++historyRequest.current;
+    void requestFirstHistoryPage('ALL', controller.signal).then((body) => {
+      if (!controller.signal.aborted) applyHistoryPage(body, 'ALL', requestId, true);
+    });
+    return () => controller.abort();
+  }, [applyHistoryPage]);
+
+  const loadHistories = async (nextFilter: HistoryFilter) => {
+    const requestId = ++historyRequest.current;
+    setHistoryLoading(true);
+    const body = await requestFirstHistoryPage(nextFilter);
+    applyHistoryPage(body, nextFilter, requestId);
   };
 
   const changeFilter = (nextFilter: HistoryFilter) => {
     if (nextFilter === filter) return;
     setFilter(nextFilter);
     setHistories([]);
-    setCursor({ nextCursor: null, hasMore: false });
+    setCursor(EMPTY_CURSOR);
     void loadHistories(nextFilter);
   };
 
@@ -171,8 +192,8 @@ export default function PointDashboard({
   };
 
   /** 잔액 · 오늘 적립 · 응모 목록 다시 조회. 실패하면 null */
-  const refreshStatus = async (): Promise<StatusData | null> => {
-    const body = await requestJson<StatusData>('/api/events/point/status');
+  const refreshStatus = async (): Promise<PointStatus | null> => {
+    const body = await requestJson<PointStatus>('/api/events/point/status');
     if (body.status !== 'ok') return null;
     setBalance(body.data.balance);
     if (body.data.todayEarned !== null) setTodayEarned(body.data.todayEarned);
@@ -223,14 +244,7 @@ export default function PointDashboard({
   return (
     <main className={styles.page}>
       <div className={styles.content}>
-        <header className={styles.header}>
-          <h1 className={styles.headerTitle}>포인트 이벤트</h1>
-          <Link className={styles.headerLink} href={POINT_EVENT_PATH}>
-            이벤트 안내
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/events/point/icons/chevron-right.svg" width={16} height={16} alt="" />
-          </Link>
-        </header>
+        <PointHeader />
 
         <div className={styles.pointCardWrap}>
           {isEmpty ? (
@@ -358,14 +372,21 @@ export default function PointDashboard({
               <p className={styles.historyEmpty}>
                 {historyLoading
                   ? '내역을 불러오는 중…'
-                  : filter === 'ALL'
-                    ? '아직 포인트 내역이 없어요.'
-                    : '해당하는 내역이 없어요.'}
+                  : historyError
+                    ? '내역을 불러오지 못했어요.'
+                    : filter === 'ALL'
+                      ? '아직 포인트 내역이 없어요.'
+                      : '해당하는 내역이 없어요.'}
               </p>
             ) : (
               groups.map((group) => <HistoryGroup key={group.day} day={group.day} rows={group.rows} />)
             )}
-            {cursor.hasMore && cursor.nextCursor && (
+            {historyError && !historyLoading && (
+              <button type="button" className={styles.moreButton} onClick={() => loadHistories(filter)}>
+                다시 시도
+              </button>
+            )}
+            {!historyLoading && cursor.hasMore && cursor.nextCursor && (
               <button type="button" className={styles.moreButton} onClick={loadMore} disabled={loadingMore}>
                 {loadingMore ? '불러오는 중…' : '내역 더 보기'}
               </button>
