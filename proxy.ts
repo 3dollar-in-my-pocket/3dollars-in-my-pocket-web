@@ -9,6 +9,7 @@ export function proxy(request: NextRequest) {
   const token = request.headers.get('authorization');
 
   if (token) {
+    response.headers.set('Cache-Control', 'private, no-store');
     response.cookies.set(EVENT_TOKEN_COOKIE, token, {
       httpOnly: true,
       secure: true,
@@ -22,5 +23,10 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/events/:path*'],
+  matcher: [
+    {
+      source: '/events/:path*',
+      has: [{ type: 'header', key: 'authorization' }],
+    },
+  ],
 };
