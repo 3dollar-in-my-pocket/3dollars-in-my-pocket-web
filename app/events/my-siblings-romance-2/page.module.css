@@ -25,6 +25,29 @@
   gap: 14px;
 }
 
+/*
+ * 앱 웹뷰 당겨서 새로고침(TH-1660): .page 안쪽 스크롤 대신 문서(html/body)가 스크롤하게 한다.
+ * 지도 홈용 전역 html/body 스크롤 잠금을 이 페이지가 떠 있을 때만 푼다. :has 미지원 브라우저는 안쪽 스크롤 유지.
+ */
+@supports selector(:has(*)) {
+  :global(html):has(.page),
+  :global(body):has(.page) {
+    height: auto;
+    overflow: visible;
+  }
+
+  .page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    overflow-x: clip;
+  }
+
+  .content {
+    min-height: 100dvh;
+  }
+}
+
 .hero {
   position: relative;
   width: 100%;
