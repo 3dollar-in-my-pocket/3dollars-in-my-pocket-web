@@ -39,6 +39,38 @@
   background: #ffffff;
 }
 
+/*
+ * 앱 웹뷰 당겨서 새로고침(TH-1660): .page 안쪽 스크롤 대신 문서(html/body)가 스크롤해야
+ * iOS WKWebView scrollView·AOS SwipeRefreshLayout 이 "맨 위"를 알 수 있다.
+ * 지도 홈용 전역 html/body 스크롤 잠금(globals.css)을 이 페이지가 떠 있을 때만 푼다.
+ * :has 미지원 브라우저(iOS 15.3 이하 등)는 위의 안쪽 스크롤을 그대로 쓴다.
+ */
+@supports selector(:has(*)) {
+  :global(html):has(.page),
+  :global(body):has(.page) {
+    height: auto;
+    overflow: visible;
+  }
+
+  .page {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    /* 안쪽 스크롤일 때처럼 가로 넘침이 문서 가로 스크롤로 번지지 않게 자른다. */
+    overflow-x: clip;
+  }
+
+  .content {
+    min-height: 100dvh;
+  }
+
+  /* 응모 시트·주소 검색이 떠 있는 동안 뒤 문서가 스크롤되지 않게 잠근다. */
+  :global(html):has(.dim),
+  :global(html):has(.addressLayer) {
+    overflow: hidden;
+  }
+}
+
 .withBottomCta {
   padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
@@ -1629,6 +1661,7 @@
   flex-direction: column;
   padding: 0 20px calc(24px + env(safe-area-inset-bottom));
   overflow-y: auto;
+  overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
