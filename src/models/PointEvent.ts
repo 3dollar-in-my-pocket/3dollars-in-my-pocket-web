@@ -85,7 +85,7 @@ export type MissionGroupMissions = {
 };
 
 // ---------------------------------------------------------------------------
-// 응모 (GET /v1/raffles/{raffleTicket}, POST /v1/raffles/{raffleTicket}/{raffleId}/entries)
+// 응모 (GET /v1/raffle-ticket/{raffleTicket}/raffles, POST /v1/raffle-ticket/{raffleTicket}/raffle/{raffleId}/entry)
 // ---------------------------------------------------------------------------
 
 /** 응모 1회 비용. 비용 타입은 늘어날 수 있다. 모르는 타입이면 비용 표시만 비운다. */
