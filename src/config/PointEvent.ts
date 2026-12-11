@@ -3,16 +3,16 @@
 // 이벤트 소개 페이지의 기간은 여기 값을 쓴다.
 // 실제 적립 기간은 서버 미션 그룹이 정하므로 어드민 값과 맞춰 둘 것.
 
-/** 포인트 티켓 (GET /v1/my/points/{ticket}) */
+/** 포인트 티켓 (GET /v1/my/point-ticket/{pointTicket}/points) */
 export const POINT_TICKET = 'GOODS_PROMOTION_2026';
 
-/** 미션 그룹 코드 (GET /v1/my/mission-groups/{groupCode}/missions) */
+/** 미션 그룹 코드 (GET /v1/my/mission-group/{missionGroupCode}/missions) */
 export const MISSION_GROUP_CODE = 'goods-promotion';
 
 /** 당첨 결과 조회용 프로모션 코드 (GET /v1/promotion/{code}/my-result) */
 export const PROMOTION_CODE = 'GOODS_PROMOTION_2026';
 
-/** 응모 티켓 (GET /v1/raffles/{raffleTicket}) */
+/** 응모 티켓 (GET /v1/raffle-ticket/{raffleTicket}/raffles) */
 export const RAFFLE_TICKET = 'GOODS_PROMOTION_2026';
 
 /**

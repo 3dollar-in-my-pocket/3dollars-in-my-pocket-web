@@ -20,12 +20,12 @@ import { kstTodayRange } from '@/src/utils/pointEvent';
 
 type Auth = { token: string; userAgent: string | null };
 
-const ticketPath = `/api/v1/my/points/${encodeURIComponent(POINT_TICKET)}`;
+const pointTicketPath = `/api/v1/my/point-ticket/${encodeURIComponent(POINT_TICKET)}`;
 
 export const HISTORY_PAGE_SIZE = 30;
 
 export function fetchPointBalance({ token, userAgent }: Auth) {
-  return requestWithToken<{ balance: number }>(ticketPath, { token, userAgent });
+  return requestWithToken<{ balance: number }>(`${pointTicketPath}/points`, { token, userAgent });
 }
 
 /**
@@ -42,7 +42,7 @@ export function fetchPointHistories(
   });
   for (const type of filterTypes) searchParams.append('filterTypes', type);
   if (cursor) searchParams.set('cursor', cursor);
-  return requestWithToken<PointHistoryPage>(`${ticketPath}/histories`, {
+  return requestWithToken<PointHistoryPage>(`${pointTicketPath}/histories`, {
     token,
     userAgent,
     searchParams,
@@ -51,7 +51,7 @@ export function fetchPointHistories(
 
 export function fetchMissions({ token, userAgent }: Auth) {
   return requestWithToken<MissionGroupMissions>(
-    `/api/v1/my/mission-groups/${encodeURIComponent(MISSION_GROUP_CODE)}/missions`,
+    `/api/v1/my/mission-group/${encodeURIComponent(MISSION_GROUP_CODE)}/missions`,
     { token, userAgent }
   );
 }
@@ -74,23 +74,24 @@ export function fetchPointChange(
   { token, userAgent }: Auth,
   { start, end }: { start: string; end: string }
 ) {
-  return requestWithToken<PointChange>(`${ticketPath}/changes`, {
+  return requestWithToken<PointChange>(`${pointTicketPath}/changes`, {
     token,
     userAgent,
     searchParams: new URLSearchParams({ startDateTime: start, endDateTime: end }),
   });
 }
 
-const rafflePath = `/api/v1/raffles/${encodeURIComponent(RAFFLE_TICKET)}`;
+const raffleTicketPath = `/api/v1/raffle-ticket/${encodeURIComponent(RAFFLE_TICKET)}`;
+const rafflesPath = `${raffleTicketPath}/raffles`;
 
 /** 응모 대상 목록 — 로그인 없이 부른다 (이벤트 소개 페이지 경품 카드) */
 export function fetchRaffles({ userAgent }: { userAgent: string | null }, revalidate?: number) {
-  return requestWithToken<{ contents: Raffle[] }>(rafflePath, { token: null, userAgent, revalidate });
+  return requestWithToken<{ contents: Raffle[] }>(rafflesPath, { token: null, userAgent, revalidate });
 }
 
 /** 응모 대상 목록 + 내 응모 횟수 (includeMy=true 라 로그인 필수) */
 export function fetchMyRaffles({ token, userAgent }: Auth) {
-  return requestWithToken<{ contents: Raffle[] }>(rafflePath, {
+  return requestWithToken<{ contents: Raffle[] }>(rafflesPath, {
     token,
     userAgent,
     searchParams: new URLSearchParams({ includeMy: 'true' }),
@@ -111,7 +112,7 @@ export async function fetchPointStatus(session: Auth) {
  * 같은 키로 다시 보내면 서버가 409 already_used_point 로 막는다(추가 차감 없음).
  */
 export function enterRaffle({ token, userAgent }: Auth, raffleId: string, requestKey: string) {
-  return requestWithToken<string>(`${rafflePath}/${encodeURIComponent(raffleId)}/entries`, {
+  return requestWithToken<string>(`${raffleTicketPath}/raffle/${encodeURIComponent(raffleId)}/entry`, {
     method: 'POST',
     token,
     userAgent,
