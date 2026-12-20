@@ -263,16 +263,6 @@ export function createRequestKey(): string {
 // 당첨 · 수령 정보
 // ---------------------------------------------------------------------------
 
-/**
- * 당첨 경품 추정. my-result 에는 어떤 경품에 당첨됐는지가 없어서,
- * 내가 응모한 경품이 딱 하나일 때만 그 경품(서버 응모 대상 값)으로 본다.
- * 둘 이상 응모했거나 응모 내역을 못 불러왔으면 null (경품 이름 없이 표시).
- */
-export function wonRaffle(raffles: Raffle[] | null): Raffle | null {
-  const entered = (raffles ?? []).filter((raffle) => myEntryCount(raffle) > 0);
-  return entered.length === 1 ? entered[0] : null;
-}
-
 /** 숫자만 받아 010-0000-0000 형태로 */
 export function formatPhone(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11);

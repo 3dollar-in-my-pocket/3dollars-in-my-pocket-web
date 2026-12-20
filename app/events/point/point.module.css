@@ -1374,6 +1374,66 @@
   font-weight: 700;
 }
 
+.wonPrizes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 28px 20px 0;
+}
+
+.wonPrizeList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wonPrizeItem {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+}
+
+.wonPrizeItem + .wonPrizeItem {
+  border-top: 1px solid var(--gray-10);
+}
+
+.wonPrizeImage {
+  position: relative;
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: var(--pink-50);
+  overflow: hidden;
+}
+
+.wonPrizeImage img {
+  object-fit: cover;
+}
+
+.wonPrizeText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.wonPrizeName {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--gray-100);
+}
+
+.wonPrizeDescription {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--gray-60);
+}
+
 .confetti {
   position: absolute;
 }
@@ -1605,7 +1665,7 @@
   margin-top: 12px;
 }
 
-/* ---------- 주소 검색 (서버 GET /v1/addresses/search) ---------- */
+/* ---------- 주소 검색 (서버 GET /v1/addresses/search-by-keyword) ---------- */
 
 .addressLayer {
   position: fixed;
@@ -1698,21 +1758,25 @@
   cursor: pointer;
 }
 
+.addressItem:disabled {
+  cursor: default;
+}
+
 .addressItem:active {
   background: var(--gray-10);
 }
 
-.addressZip {
-  font-size: 12px;
+.addressPlace {
+  font-size: 15px;
   font-weight: 700;
-  color: var(--pink-text);
+  line-height: 1.45;
+  color: var(--gray-100);
 }
 
 .addressRoad {
-  font-size: 15px;
-  font-weight: 500;
+  font-size: 14px;
   line-height: 1.45;
-  color: var(--gray-100);
+  color: var(--gray-80);
 }
 
 .addressJibun {
@@ -1724,6 +1788,10 @@
 .addressError {
   padding: 16px 0 0;
   text-align: center;
+}
+
+.addressItemError {
+  padding: 0 0 14px;
 }
 
 .addressMore {

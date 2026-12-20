@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useCallback, useRef, useState } from 'react';
-import type { AddressSearchResult, RecipientForm, WinnerStatus, WonPrize } from '@/src/models/PointEvent';
+import type { RecipientForm, SelectedAddress, WinnerStatus, WonPrize } from '@/src/models/PointEvent';
 import {
   formatPhone,
   formatShortDate,
@@ -16,8 +16,8 @@ import AddressSearchLayer from './AddressSearchLayer';
 const EMPTY_FORM: RecipientForm = {
   name: '',
   phoneNumber: '',
-  zipCode: '',
   address: '',
+  zipCode: '',
   addressDetail: '',
   agreedPrivacy: false,
 };
@@ -34,11 +34,11 @@ type Phase = 'editing' | 'submitting' | 'done';
 
 /** B-2. 당첨 · 수령 정보 입력 */
 export default function WinnerForm({
-  prize,
+  prizes,
   status,
   claimDeadline,
 }: {
-  prize: WonPrize | null;
+  prizes: WonPrize[];
   status: WinnerStatus;
   claimDeadline: string | null;
 }) {
@@ -53,9 +53,9 @@ export default function WinnerForm({
     setForm((prev) => ({ ...prev, [key]: value }));
 
   const closeAddress = useCallback(() => setAddressOpen(false), []);
-  const selectAddress = useCallback((result: AddressSearchResult) => {
-    // 선택한 결과의 zipCode·address 를 그대로 넣고, 상세 주소는 새로 받는다.
-    setForm((prev) => ({ ...prev, zipCode: result.zipCode, address: result.address }));
+  const selectAddress = useCallback((result: SelectedAddress) => {
+    // 선택한 결과의 주소(도로명, 없으면 지번)와 조회한 우편번호를 넣고, 상세 주소는 새로 받는다.
+    setForm((prev) => ({ ...prev, address: result.address, zipCode: result.zipCode }));
     setAddressOpen(false);
     setTimeout(() => detailRef.current?.focus(), 0);
   }, []);
@@ -102,7 +102,9 @@ export default function WinnerForm({
 
   const done = status === 'claimed' || phase === 'done';
   const showForm = status === 'needsInfo' && !done;
-  const prizeName = prize?.name ?? '굿즈';
+  // 1개면 그 경품을 히어로에, 여러 개면 개수만 히어로에 둔다. 목록은 1개 이상이면 개수와 함께 보여준다.
+  const single = prizes.length === 1 ? prizes[0] : null;
+  const prizeName = single?.name ?? (prizes.length > 1 ? `굿즈 ${prizes.length}개` : '굿즈');
   const deadline = claimDeadline ? formatShortDate(claimDeadline) : '안내된 기한';
 
   return (
@@ -114,12 +116,12 @@ export default function WinnerForm({
           ))}
           <div className={styles.winImage}>
             <Image
-              src={prize?.imageUrl ?? '/events/point/mascot.png'}
+              src={single?.imageUrl ?? '/events/point/mascot.png'}
               alt={prizeName}
               fill
               sizes="144px"
               priority
-              unoptimized={Boolean(prize?.imageUrl)}
+              unoptimized={Boolean(single?.imageUrl)}
             />
           </div>
           <span className={`${styles.badge} ${styles.badgeDark}`}>
@@ -152,6 +154,33 @@ export default function WinnerForm({
             )}
           </p>
         </section>
+
+        {prizes.length > 0 && (
+          <section className={styles.wonPrizes} aria-label="당첨된 경품">
+            <h2 className={styles.blockHeading}>당첨된 경품</h2>
+            <ul className={styles.wonPrizeList}>
+              {prizes.map((item) => (
+                <li key={item.raffleId} className={styles.wonPrizeItem}>
+                  <div className={styles.wonPrizeImage}>
+                    <Image
+                      src={item.imageUrl ?? '/events/point/mascot.png'}
+                      alt=""
+                      fill
+                      sizes="64px"
+                      unoptimized={Boolean(item.imageUrl)}
+                    />
+                  </div>
+                  <div className={styles.wonPrizeText}>
+                    <p className={styles.wonPrizeName}>{item.name} 1개</p>
+                    {item.description && (
+                      <p className={styles.wonPrizeDescription}>{item.description}</p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {(done || status === 'otherMethod') && (
           <section className={styles.doneBox}>
@@ -209,7 +238,7 @@ export default function WinnerForm({
               <div className={styles.fieldRow}>
                 <input
                   className={styles.input}
-                  value={form.address ? `[${form.zipCode}] ${form.address}` : ''}
+                  value={form.address}
                   placeholder="주소 검색"
                   readOnly
                   aria-labelledby="address-label"
@@ -233,6 +262,17 @@ export default function WinnerForm({
                 maxLength={RECIPIENT_LIMITS.addressDetail}
               />
             </div>
+
+            <label className={styles.field}>
+              <span className={styles.fieldLabel}>우편번호</span>
+              <input
+                className={styles.input}
+                value={form.zipCode}
+                placeholder="주소를 고르면 자동으로 채워져요"
+                readOnly
+                onClick={() => setAddressOpen(true)}
+              />
+            </label>
 
             <div className={styles.consent}>
               <label className={styles.consentCheck}>

@@ -58,7 +58,7 @@ export default function MyPointClient({ children }: { children: ReactNode }) {
     case 'winner':
       return (
         <WinnerForm
-          prize={state.prize}
+          prizes={state.prizes}
           status={state.status}
           claimDeadline={POINT_EVENT_SCHEDULE.claimDeadline}
         />

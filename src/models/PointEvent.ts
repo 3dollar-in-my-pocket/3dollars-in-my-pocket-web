@@ -130,6 +130,18 @@ export type PromotionResult = {
   rewardMethod: PromotionRewardMethod;
   /** RECIPIENT_INFO 면 수령 정보를 등록한 상태. 당첨자가 아니면 false */
   claimed: boolean;
+  /**
+   * 당첨 상품 목록 (운영이 설정한 순서). 비당첨·REWARD_KEY·미설정이면 빈 배열.
+   * 서버 배포 전 응답에는 키가 없으므로 optional 로 둔다.
+   */
+  raffles?: PromotionWonRaffle[];
+};
+
+export type PromotionWonRaffle = {
+  raffleId: string;
+  title: string;
+  description: string | null;
+  image: { imageUrl: string; width: number | null; height: number | null } | null;
 };
 
 /** POST /v1/promotion/{code}/reward/recipient 요청 바디 */
@@ -138,6 +150,7 @@ export type RecipientRequest = {
   /** 하이픈 포함 형식만 허용 (예: 010-1234-5678) */
   phoneNumber: string;
   address: {
+    /** 필수. 주소 선택 시 GET /v1/addresses/search 로 찾은 우편번호 (최대 10자) */
     zipCode: string;
     address: string;
     /** 필수. 빈 문자열 불가 */
@@ -149,21 +162,47 @@ export type RecipientRequest = {
 export type RecipientForm = {
   name: string;
   phoneNumber: string;
-  /** 주소 검색 결과에서 그대로 채운다 (직접 입력 없음) */
-  zipCode: string;
+  /** 주소 검색 결과의 주소(도로명, 없으면 지번)를 그대로 채운다 (직접 입력 없음) */
   address: string;
+  /** 주소를 고를 때 함께 조회한 우편번호 */
+  zipCode: string;
   addressDetail: string;
   agreedPrivacy: boolean;
 };
 
 // ---------------------------------------------------------------------------
-// 주소 검색 (노션 "261124 - 주소 API", GET /v1/addresses/search)
+// 주소 검색 (GET /v1/addresses/search-by-keyword, 장소·건물명 키워드 검색)
 // null 필드는 키 자체가 빠져 내려온다 → optional 로 둔다.
+// ---------------------------------------------------------------------------
+
+export type AddressKeywordSearchResult = {
+  placeName: string;
+  /** 도로명 주소. 없을 수 있다 (예: 교차로) */
+  roadAddress?: string | null;
+  jibunAddress?: string | null;
+  location?: { latitude: number; longitude: number } | null;
+};
+
+export type AddressKeywordSearchPage = {
+  contents: AddressKeywordSearchResult[];
+  cursor: { nextCursor?: string | null; hasMore: boolean };
+};
+
+/** 웹 서버 → 클라이언트로 내려주는 검색 결과. address 는 도로명, 없으면 지번 (둘 다 없으면 뺀다) */
+export type AddressSearchItem = {
+  placeName: string;
+  address: string;
+  /** address 가 도로명일 때만 보조로 보여주는 지번 */
+  jibunAddress: string | null;
+};
+
+// ---------------------------------------------------------------------------
+// 우편번호 조회 (GET /v1/addresses/search, 주소 검색). 키워드 검색 결과엔 우편번호가 없어서
+// 고른 주소로 한 번 더 검색해 우편번호를 얻는다.
 // ---------------------------------------------------------------------------
 
 export type AddressSearchResult = {
   zipCode: string;
-  /** 도로명 주소 */
   address: string;
   jibunAddress?: string | null;
   buildingName?: string | null;
@@ -175,6 +214,9 @@ export type AddressSearchPage = {
   cursor: { nextCursor?: string | null; hasMore: boolean };
 };
 
+/** 주소 검색 레이어에서 고른 결과 (키워드 검색 결과 + 우편번호) */
+export type SelectedAddress = AddressSearchItem & { zipCode: string };
+
 export type PointStatus = {
   balance: number;
   todayEarned: number | null;
@@ -183,11 +225,16 @@ export type PointStatus = {
 
 export type MyPointDashboard =
   | ({ view: 'points' } & PointStatus)
-  | { view: 'winner'; status: WinnerStatus; prize: WonPrize | null }
+  | { view: 'winner'; status: WinnerStatus; prizes: WonPrize[] }
   | { view: 'loser'; raffles: Raffle[]; totalEarned: number | null };
 
-/** 당첨 경품 — 서버 응모 대상 값 (어떤 경품인지 알 수 없으면 null) */
-export type WonPrize = { name: string; imageUrl: string | null };
+/** 당첨 경품 (my-result 의 raffles). 알 수 없으면 빈 배열로 온다 */
+export type WonPrize = {
+  raffleId: string;
+  name: string;
+  description: string | null;
+  imageUrl: string | null;
+};
 
 /**
  * - needsInfo: RECIPIENT_INFO 이고 아직 등록 전 → 입력 폼

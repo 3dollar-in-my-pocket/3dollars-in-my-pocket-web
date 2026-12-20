@@ -9,7 +9,7 @@ import {
   fetchPointStatus,
 } from '@/src/server/pointEvent';
 import { toRouteResponse } from '@/src/server/routeResponse';
-import { isPast, parseDate, toKstLocalDateTime, wonRaffle } from '@/src/utils/pointEvent';
+import { isPast, parseDate, toKstLocalDateTime } from '@/src/utils/pointEvent';
 
 type Session = Parameters<typeof fetchPointStatus>[0];
 
@@ -31,9 +31,7 @@ async function loadDashboard(session: Session): Promise<ApiResult<MyPointDashboa
       fetchMyRaffles(session),
     ]);
     if (result.status !== 'ok') return result;
-    const raffleList = raffles.status === 'ok' ? raffles.data.contents : [];
     if (result.data.isWinner) {
-      const won = wonRaffle(raffleList);
       const status = result.data.rewardMethod === 'RECIPIENT_INFO'
         ? (result.data.claimed ? 'claimed' : 'needsInfo')
         : 'otherMethod';
@@ -41,11 +39,17 @@ async function loadDashboard(session: Session): Promise<ApiResult<MyPointDashboa
         status: 'ok',
         data: {
           view: 'winner',
-          prize: won ? { name: won.title, imageUrl: won.image?.imageUrl ?? null } : null,
+          prizes: (result.data.raffles ?? []).map((raffle) => ({
+            raffleId: raffle.raffleId,
+            name: raffle.title,
+            description: raffle.description ?? null,
+            imageUrl: raffle.image?.imageUrl ?? null,
+          })),
           status,
         },
       };
     }
+    const raffleList = raffles.status === 'ok' ? raffles.data.contents : [];
     return {
       status: 'ok',
       data: { view: 'loser', raffles: raffleList, totalEarned: await loadTotalEarned(session) },
