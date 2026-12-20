@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { POINT_EVENT_MY_PATH, POINT_EVENT_SCHEDULE } from '@/src/config/PointEvent';
+import { POINT_EVENT_SCHEDULE } from '@/src/config/PointEvent';
 import { findGoodsForRaffle, goodsPath } from '@/src/config/PointEventGoods';
 import type { Raffle } from '@/src/models/PointEvent';
 import { fetchRaffles } from '@/src/server/pointEvent';
@@ -12,7 +12,7 @@ import {
   sharedRaffleCost,
 } from '@/src/utils/pointEvent';
 import EarnSection from './_components/EarnSection';
-import { EventDday, EventTimeline, MyPointCtaLabel, UntilEventEnd } from './_components/EventTiming';
+import { EventDday, EventTimeline, MyPointCta, UntilEventEnd } from './_components/EventTiming';
 import SectionHeader from './_components/SectionHeader';
 import styles from './point.module.css';
 
@@ -226,9 +226,7 @@ export default async function PointEventPage() {
 
       <div className={styles.bottomCta}>
         <div className={styles.bottomCtaInner}>
-          <Link className={styles.cta} href={POINT_EVENT_MY_PATH}>
-            <MyPointCtaLabel initialAnnounced={isPast(announceAt)} beforeLabel="내 포인트 보러가기" />
-          </Link>
+          <MyPointCta initialAnnounced={isPast(announceAt)} beforeLabel="내 포인트 보러가기" />
         </div>
       </div>
     </main>

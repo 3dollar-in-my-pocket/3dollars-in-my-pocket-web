@@ -240,6 +240,11 @@ export function myEntryCount(raffle: Raffle): number {
   return raffle.entry.myEntryCount ?? 0;
 }
 
+/** 경품 중 하나라도 응모한 적이 있는지 (includeMy=true 로 받은 목록 기준) */
+export function hasAnyEntry(raffles: Raffle[]): boolean {
+  return raffles.some((raffle) => myEntryCount(raffle) > 0);
+}
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: unknown): value is string {

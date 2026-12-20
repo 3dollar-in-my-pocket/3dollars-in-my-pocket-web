@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { POINT_EVENT_MY_PATH, POINT_EVENT_SCHEDULE } from '@/src/config/PointEvent';
 import type { MyPointDashboard } from '@/src/models/PointEvent';
-import { ErrorScreen, LoserScreen, OpenInAppScreen } from '../_components/StateScreens';
+import { ErrorScreen, LoserScreen, NotEnteredScreen, OpenInAppScreen } from '../_components/StateScreens';
 import PointDashboard from './PointDashboard';
 import WinnerForm from './WinnerForm';
 
@@ -65,5 +65,7 @@ export default function MyPointClient({ children }: { children: ReactNode }) {
       );
     case 'loser':
       return <LoserScreen raffles={state.raffles} totalEarned={state.totalEarned} />;
+    case 'notEntered':
+      return <NotEnteredScreen totalEarned={state.totalEarned} />;
   }
 }

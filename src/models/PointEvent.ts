@@ -226,7 +226,9 @@ export type PointStatus = {
 export type MyPointDashboard =
   | ({ view: 'points' } & PointStatus)
   | { view: 'winner'; status: WinnerStatus; prizes: WonPrize[] }
-  | { view: 'loser'; raffles: Raffle[]; totalEarned: number | null };
+  | { view: 'loser'; raffles: Raffle[]; totalEarned: number | null }
+  /** 당첨 발표 후, 응모 이력이 하나도 없는 사용자 */
+  | { view: 'notEntered'; totalEarned: number | null };
 
 /** 당첨 경품 (my-result 의 raffles). 알 수 없으면 빈 배열로 온다 */
 export type WonPrize = {
