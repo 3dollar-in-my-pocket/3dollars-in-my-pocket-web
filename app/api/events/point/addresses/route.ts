@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
+import type { AddressSearchItem } from '@/src/models/PointEvent';
 import { readRequestAuth } from '@/src/server/authorizedApi';
-import { searchAddresses } from '@/src/server/pointEvent';
+import { searchAddressesByKeyword } from '@/src/server/pointEvent';
 import { unauthorizedResponse } from '@/src/server/routeResponse';
 
 const MAX_QUERY_LENGTH = 80;
 
 /**
- * 주소 검색 → GET /v1/addresses/search (size 는 웹 서버에서 고정)
+ * 주소 검색 → GET /v1/addresses/search-by-keyword (size 는 웹 서버에서 고정)
+ * address 는 roadAddress, 없으면 jibunAddress (서버 문서 기준). 둘 다 없는 결과는 뺀다.
+ * 그래서 한 페이지가 비어 있어도 hasMore 일 수 있다.
  * 응답: { status: 'ok', data: { contents, nextCursor, hasMore } } | { status: 'unauthorized' }
  *     | { status: 'error', code?, message? }
  * code=invalid_cursor 면 클라이언트가 message 없이 커서를 비우고 첫 페이지부터 다시 검색한다.
@@ -24,13 +27,23 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const result = await searchAddresses({ token, userAgent }, { query, cursor });
+  const result = await searchAddressesByKeyword({ token, userAgent }, { query, cursor });
   switch (result.status) {
     case 'ok':
       return NextResponse.json({
         status: 'ok',
         data: {
-          contents: result.data.contents ?? [],
+          contents: (result.data.contents ?? []).flatMap((item): AddressSearchItem[] => {
+            const roadAddress = item.roadAddress?.trim();
+            const jibunAddress = item.jibunAddress?.trim() || null;
+            const address = roadAddress || jibunAddress;
+            if (!address) return [];
+            return [{
+              placeName: item.placeName,
+              address,
+              jibunAddress: roadAddress ? jibunAddress : null,
+            }];
+          }),
           nextCursor: result.data.cursor?.nextCursor ?? null,
           hasMore: result.data.cursor?.hasMore === true,
         },

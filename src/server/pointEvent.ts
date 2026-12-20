@@ -6,7 +6,7 @@ import {
   RAFFLE_TICKET,
 } from '@/src/config/PointEvent';
 import type {
-  AddressSearchPage,
+  AddressKeywordSearchPage,
   MissionGroupMissions,
   PointChange,
   PointHistoryFilterType,
@@ -136,14 +136,14 @@ export function submitRecipient({ token, userAgent }: Auth, body: RecipientReque
 /** 한 번의 검색 흐름 동안 고정하는 페이지 크기 (커서에 size 가 들어 있어 바꾸면 invalid_cursor) */
 export const ADDRESS_PAGE_SIZE = 10;
 
-/** 도로명 주소 검색 (커서 페이징, 유저당 1초 10회 제한) */
-export function searchAddresses(
+/** 장소·건물명 키워드로 주소 검색 (커서 페이징, 유저당 1초 10회 제한) */
+export function searchAddressesByKeyword(
   { token, userAgent }: Auth,
   { query, cursor }: { query: string; cursor?: string | null }
 ) {
   const searchParams = new URLSearchParams({ query, size: String(ADDRESS_PAGE_SIZE) });
   if (cursor) searchParams.set('cursor', cursor);
-  return requestWithToken<AddressSearchPage>('/api/v1/addresses/search', {
+  return requestWithToken<AddressKeywordSearchPage>('/api/v1/addresses/search-by-keyword', {
     token,
     userAgent,
     searchParams,

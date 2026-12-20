@@ -58,3 +58,22 @@ export function EventTimeline({ items }: { items: { title: string; description: 
     </ol>
   );
 }
+
+function isAnnounced() {
+  return isPast(POINT_EVENT_SCHEDULE.announceAt);
+}
+
+/**
+ * 내 포인트 페이지로 가는 하단 CTA. 당첨 발표 이후엔 그 페이지가 당첨 결과를 보여주므로 문구를 바꾼다.
+ * 첫 렌더는 서버가 계산한 값(initialAnnounced)을 쓰고, 이후 브라우저 시각으로 맞춘다 (캐시된 페이지 대비).
+ */
+export function MyPointCtaLabel({
+  initialAnnounced,
+  beforeLabel,
+}: {
+  initialAnnounced: boolean;
+  beforeLabel: string;
+}) {
+  const announced = useSyncExternalStore(subscribe, isAnnounced, () => initialAnnounced);
+  return announced ? '당첨 여부 보기' : beforeLabel;
+}

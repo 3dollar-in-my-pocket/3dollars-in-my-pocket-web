@@ -8,10 +8,11 @@ import { fetchRaffles } from '@/src/server/pointEvent';
 import {
   formatPoint,
   formatShortDate,
+  isPast,
   sharedRaffleCost,
 } from '@/src/utils/pointEvent';
 import EarnSection from './_components/EarnSection';
-import { EventDday, EventTimeline } from './_components/EventTiming';
+import { EventDday, EventTimeline, MyPointCtaLabel } from './_components/EventTiming';
 import SectionHeader from './_components/SectionHeader';
 import styles from './point.module.css';
 
@@ -224,7 +225,7 @@ export default async function PointEventPage() {
       <div className={styles.bottomCta}>
         <div className={styles.bottomCtaInner}>
           <Link className={styles.cta} href={POINT_EVENT_MY_PATH}>
-            내 포인트 보러가기
+            <MyPointCtaLabel initialAnnounced={isPast(announceAt)} beforeLabel="내 포인트 보러가기" />
           </Link>
         </div>
       </div>

@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import type { AddressSearchResult } from '@/src/models/PointEvent';
+import type { AddressSearchItem } from '@/src/models/PointEvent';
 import styles from '../point.module.css';
 
 type SearchResponse =
   | {
       status: 'ok';
-      data: { contents: AddressSearchResult[]; nextCursor: string | null; hasMore: boolean };
+      data: { contents: AddressSearchItem[]; nextCursor: string | null; hasMore: boolean };
     }
   | { status: 'unauthorized' }
   | { status: 'error'; code?: string; message?: string };
@@ -17,7 +17,7 @@ type Phase = 'idle' | 'loading' | 'loadingMore' | 'done' | 'error';
 const MAX_QUERY_LENGTH = 80;
 
 /**
- * 주소 검색 (서버 GET /v1/addresses/search).
+ * 주소 검색 (서버 GET /v1/addresses/search-by-keyword).
  * - 입력할 때마다 부르지 않고 검색 버튼·엔터로만 부른다 (유저당 1초 10회 제한).
  * - 다음 페이지 여부는 hasMore 로만 판단한다 (한 페이지가 size 보다 적거나 비어 있어도 hasMore 일 수 있다).
  * - 검색어를 바꾸면 커서를 버리고 첫 페이지부터. invalid_cursor 면 message 없이 첫 페이지부터 다시.
@@ -26,12 +26,12 @@ export default function AddressSearchLayer({
   onSelect,
   onClose,
 }: {
-  onSelect: (result: AddressSearchResult) => void;
+  onSelect: (result: AddressSearchItem) => void;
   onClose: () => void;
 }) {
   const [input, setInput] = useState('');
   const [query, setQuery] = useState('');
-  const [results, setResults] = useState<AddressSearchResult[]>([]);
+  const [results, setResults] = useState<AddressSearchItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
   const [phase, setPhase] = useState<Phase>('idle');
@@ -128,7 +128,7 @@ export default function AddressSearchLayer({
           enterKeyHint="search"
           value={input}
           onChange={(event) => setInput(event.target.value)}
-          placeholder="도로명, 건물명, 지번으로 검색"
+          placeholder="건물명, 장소, 도로명으로 검색"
           aria-label="주소 검색어"
           maxLength={MAX_QUERY_LENGTH}
         />
@@ -144,7 +144,7 @@ export default function AddressSearchLayer({
       <div ref={bodyRef} className={styles.addressBody} aria-live="polite">
         {phase === 'idle' && (
           <p className={styles.addressHint}>
-            예) 판교역로 166, 분당 주공, 백현동 532
+            예) 판교역로 166, 분당 주공아파트, 강남역
           </p>
         )}
         {phase === 'loading' && <p className={styles.addressHint}>검색하는 중…</p>}
@@ -152,24 +152,21 @@ export default function AddressSearchLayer({
           <p className={styles.addressHint}>
             검색 결과가 없어요.
             <br />
-            도로명·건물명·지번을 다시 확인해 주세요.
+            건물명이나 도로명을 다시 확인해 주세요.
           </p>
         )}
 
         {results.length > 0 && (
           <ul className={styles.addressList}>
             {results.map((result, index) => (
-              <li key={`${result.zipCode}-${result.address}-${index}`}>
+              <li key={`${result.placeName}-${result.address}-${index}`}>
                 <button
                   type="button"
                   className={styles.addressItem}
                   onClick={() => onSelect(result)}
                 >
-                  <span className={styles.addressZip}>{result.zipCode}</span>
-                  <span className={styles.addressRoad}>
-                    {result.address}
-                    {result.buildingName ? ` (${result.buildingName})` : ''}
-                  </span>
+                  <span className={styles.addressPlace}>{result.placeName}</span>
+                  <span className={styles.addressRoad}>{result.address}</span>
                   {result.jibunAddress && (
                     <span className={styles.addressJibun}>지번 {result.jibunAddress}</span>
                   )}

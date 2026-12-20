@@ -263,16 +263,6 @@ export function createRequestKey(): string {
 // 당첨 · 수령 정보
 // ---------------------------------------------------------------------------
 
-/**
- * 당첨 경품 추정. my-result 에는 어떤 경품에 당첨됐는지가 없어서,
- * 내가 응모한 경품이 딱 하나일 때만 그 경품(서버 응모 대상 값)으로 본다.
- * 둘 이상 응모했거나 응모 내역을 못 불러왔으면 null (경품 이름 없이 표시).
- */
-export function wonRaffle(raffles: Raffle[] | null): Raffle | null {
-  const entered = (raffles ?? []).filter((raffle) => myEntryCount(raffle) > 0);
-  return entered.length === 1 ? entered[0] : null;
-}
-
 /** 숫자만 받아 010-0000-0000 형태로 */
 export function formatPhone(value: string): string {
   const digits = value.replace(/\D/g, '').slice(0, 11);
@@ -291,7 +281,6 @@ const MOBILE_PHONE_PATTERN = /^01\d-\d{3,4}-\d{4}$/;
 /** 서버 검증 한도 (노션 수령 정보 API) */
 export const RECIPIENT_LIMITS = {
   name: 50,
-  zipCode: 10,
   address: 200,
   addressDetail: 200,
 } as const;
@@ -305,7 +294,6 @@ export function isRecipientFormComplete(form: RecipientForm): boolean {
   return (
     filled(form.name, RECIPIENT_LIMITS.name) &&
     MOBILE_PHONE_PATTERN.test(form.phoneNumber) &&
-    filled(form.zipCode, RECIPIENT_LIMITS.zipCode) &&
     filled(form.address, RECIPIENT_LIMITS.address) &&
     filled(form.addressDetail, RECIPIENT_LIMITS.addressDetail) &&
     form.agreedPrivacy
@@ -326,7 +314,6 @@ export function toRecipientRequest(value: unknown): RecipientRequest | null {
     name: text(input, 'name'),
     phoneNumber: text(input, 'phoneNumber'),
     address: {
-      zipCode: text(address, 'zipCode'),
       address: text(address, 'address'),
       addressDetail: text(address, 'addressDetail'),
     },
@@ -335,7 +322,6 @@ export function toRecipientRequest(value: unknown): RecipientRequest | null {
     input.agreedPrivacy === true &&
     filled(request.name, RECIPIENT_LIMITS.name) &&
     SERVER_PHONE_PATTERN.test(request.phoneNumber) &&
-    filled(request.address.zipCode, RECIPIENT_LIMITS.zipCode) &&
     filled(request.address.address, RECIPIENT_LIMITS.address) &&
     filled(request.address.addressDetail, RECIPIENT_LIMITS.addressDetail);
   return valid ? request : null;
