@@ -150,6 +150,8 @@ export type RecipientRequest = {
   /** 하이픈 포함 형식만 허용 (예: 010-1234-5678) */
   phoneNumber: string;
   address: {
+    /** 필수. 주소 선택 시 GET /v1/addresses/search 로 찾은 우편번호 (최대 10자) */
+    zipCode: string;
     address: string;
     /** 필수. 빈 문자열 불가 */
     addressDetail: string;
@@ -162,6 +164,8 @@ export type RecipientForm = {
   phoneNumber: string;
   /** 주소 검색 결과의 주소(도로명, 없으면 지번)를 그대로 채운다 (직접 입력 없음) */
   address: string;
+  /** 주소를 고를 때 함께 조회한 우편번호 */
+  zipCode: string;
   addressDetail: string;
   agreedPrivacy: boolean;
 };
@@ -191,6 +195,27 @@ export type AddressSearchItem = {
   /** address 가 도로명일 때만 보조로 보여주는 지번 */
   jibunAddress: string | null;
 };
+
+// ---------------------------------------------------------------------------
+// 우편번호 조회 (GET /v1/addresses/search, 주소 검색). 키워드 검색 결과엔 우편번호가 없어서
+// 고른 주소로 한 번 더 검색해 우편번호를 얻는다.
+// ---------------------------------------------------------------------------
+
+export type AddressSearchResult = {
+  zipCode: string;
+  address: string;
+  jibunAddress?: string | null;
+  buildingName?: string | null;
+  location?: { latitude: number; longitude: number } | null;
+};
+
+export type AddressSearchPage = {
+  contents: AddressSearchResult[];
+  cursor: { nextCursor?: string | null; hasMore: boolean };
+};
+
+/** 주소 검색 레이어에서 고른 결과 (키워드 검색 결과 + 우편번호) */
+export type SelectedAddress = AddressSearchItem & { zipCode: string };
 
 export type PointStatus = {
   balance: number;

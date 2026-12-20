@@ -1758,6 +1758,10 @@
   cursor: pointer;
 }
 
+.addressItem:disabled {
+  cursor: default;
+}
+
 .addressItem:active {
   background: var(--gray-10);
 }
@@ -1784,6 +1788,10 @@
 .addressError {
   padding: 16px 0 0;
   text-align: center;
+}
+
+.addressItemError {
+  padding: 0 0 14px;
 }
 
 .addressMore {

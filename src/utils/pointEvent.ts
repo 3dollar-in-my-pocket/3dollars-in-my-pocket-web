@@ -281,6 +281,7 @@ const MOBILE_PHONE_PATTERN = /^01\d-\d{3,4}-\d{4}$/;
 /** 서버 검증 한도 (노션 수령 정보 API) */
 export const RECIPIENT_LIMITS = {
   name: 50,
+  zipCode: 10,
   address: 200,
   addressDetail: 200,
 } as const;
@@ -294,6 +295,7 @@ export function isRecipientFormComplete(form: RecipientForm): boolean {
   return (
     filled(form.name, RECIPIENT_LIMITS.name) &&
     MOBILE_PHONE_PATTERN.test(form.phoneNumber) &&
+    filled(form.zipCode, RECIPIENT_LIMITS.zipCode) &&
     filled(form.address, RECIPIENT_LIMITS.address) &&
     filled(form.addressDetail, RECIPIENT_LIMITS.addressDetail) &&
     form.agreedPrivacy
@@ -314,6 +316,7 @@ export function toRecipientRequest(value: unknown): RecipientRequest | null {
     name: text(input, 'name'),
     phoneNumber: text(input, 'phoneNumber'),
     address: {
+      zipCode: text(address, 'zipCode'),
       address: text(address, 'address'),
       addressDetail: text(address, 'addressDetail'),
     },
@@ -322,6 +325,7 @@ export function toRecipientRequest(value: unknown): RecipientRequest | null {
     input.agreedPrivacy === true &&
     filled(request.name, RECIPIENT_LIMITS.name) &&
     SERVER_PHONE_PATTERN.test(request.phoneNumber) &&
+    filled(request.address.zipCode, RECIPIENT_LIMITS.zipCode) &&
     filled(request.address.address, RECIPIENT_LIMITS.address) &&
     filled(request.address.addressDetail, RECIPIENT_LIMITS.addressDetail);
   return valid ? request : null;
