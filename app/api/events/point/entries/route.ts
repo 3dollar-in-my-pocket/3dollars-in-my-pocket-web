@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { readRequestAuth } from '@/src/server/authorizedApi';
-import { enterRaffle } from '@/src/server/pointEvent';
-import { unauthorizedResponse } from '@/src/server/routeResponse';
-import { isUuid } from '@/src/utils/pointEvent';
+import { enterRaffle, fetchMyRaffles } from '@/src/server/pointEvent';
+import { toRouteResponse, unauthorizedResponse } from '@/src/server/routeResponse';
+import { hasAnyEntry, isUuid } from '@/src/utils/pointEvent';
 
 /** 같은 requestKey 로 이미 처리된 응모 — 실패가 아니라 성공으로 본다 */
 const ALREADY_PROCESSED = new Set(['already_used_point', 'already_entered_raffle']);
@@ -46,4 +46,19 @@ export async function POST(request: NextRequest) {
     },
     { status: retryable ? 502 : 400 }
   );
+}
+
+/** 응모 이력이 하나라도 있는지. 응답: { status: 'ok', data: { entered } } */
+export async function GET(request: NextRequest) {
+  const { token, userAgent } = readRequestAuth(request);
+  if (!token) return unauthorizedResponse();
+
+  const raffles = await fetchMyRaffles({ token, userAgent });
+  const response = toRouteResponse(
+    raffles.status === 'ok'
+      ? { status: 'ok', data: { entered: hasAnyEntry(raffles.data.contents) } }
+      : raffles
+  );
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
 }

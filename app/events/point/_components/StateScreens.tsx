@@ -89,6 +89,30 @@ export function LoserScreen({
   );
 }
 
+export function NotEnteredScreen({ totalEarned }: { totalEarned: number | null }) {
+  return (
+    <StatePage>
+      <section className={`${styles.stateCard} ${styles.stateCardTight}`}>
+        <h1 className={styles.stateTitle}>이번 이벤트에는 응모하지 않으셨어요</h1>
+        <p className={styles.stateDescription}>
+          응모한 경품이 없어서 당첨 결과가 없어요.
+          <br />
+          다음 이벤트에서 꼭 만나요!
+        </p>
+        {totalEarned !== null && (
+          <div className={styles.summaryBox}>
+            <span>이번 이벤트에서 모은 포인트</span>
+            <span>{formatPoint(totalEarned)}</span>
+          </div>
+        )}
+        <a className={`${styles.cta} ${styles.ctaSecondary}`} href={APP_HOME_LINK}>
+          홈으로 가기
+        </a>
+      </section>
+    </StatePage>
+  );
+}
+
 export function ErrorScreen() {
   return (
     <StatePage>

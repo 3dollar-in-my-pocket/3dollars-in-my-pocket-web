@@ -2,13 +2,13 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { POINT_EVENT_MY_PATH, POINT_EVENT_PATH, POINT_EVENT_SCHEDULE } from '@/src/config/PointEvent';
+import { POINT_EVENT_PATH, POINT_EVENT_SCHEDULE } from '@/src/config/PointEvent';
 import { findGoodsBySlug, findRaffleForGoods } from '@/src/config/PointEventGoods';
 import type { Raffle } from '@/src/models/PointEvent';
 import { readPageAuth } from '@/src/server/authorizedApi';
 import { fetchRaffles } from '@/src/server/pointEvent';
 import { formatPoint, isPast, raffleCost } from '@/src/utils/pointEvent';
-import { MyPointCtaLabel } from '../../_components/EventTiming';
+import { MyPointCta } from '../../_components/EventTiming';
 import styles from '../../point.module.css';
 import goodsStyles from './goods.module.css';
 
@@ -135,12 +135,10 @@ export default async function GoodsDetailPage({ params }: { params: Promise<Para
 
       <div className={styles.bottomCta}>
         <div className={styles.bottomCtaInner}>
-          <Link className={styles.cta} href={POINT_EVENT_MY_PATH}>
-            <MyPointCtaLabel
-              initialAnnounced={isPast(POINT_EVENT_SCHEDULE.announceAt)}
-              beforeLabel="포인트 모아 응모하기"
-            />
-          </Link>
+          <MyPointCta
+            initialAnnounced={isPast(POINT_EVENT_SCHEDULE.announceAt)}
+            beforeLabel="포인트 모아 응모하기"
+          />
         </div>
       </div>
     </main>

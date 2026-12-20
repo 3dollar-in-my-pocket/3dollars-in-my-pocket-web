@@ -9,7 +9,7 @@ import {
   fetchPointStatus,
 } from '@/src/server/pointEvent';
 import { toRouteResponse } from '@/src/server/routeResponse';
-import { isPast, parseDate, toKstLocalDateTime } from '@/src/utils/pointEvent';
+import { hasAnyEntry, isPast, parseDate, toKstLocalDateTime } from '@/src/utils/pointEvent';
 
 type Session = Parameters<typeof fetchPointStatus>[0];
 
@@ -50,6 +50,13 @@ async function loadDashboard(session: Session): Promise<ApiResult<MyPointDashboa
       };
     }
     const raffleList = raffles.status === 'ok' ? raffles.data.contents : [];
+    // 응모 목록을 못 불러왔으면 응모 여부를 알 수 없으므로 기존 비당첨 화면을 보여준다.
+    if (raffles.status === 'ok' && !hasAnyEntry(raffleList)) {
+      return {
+        status: 'ok',
+        data: { view: 'notEntered', totalEarned: await loadTotalEarned(session) },
+      };
+    }
     return {
       status: 'ok',
       data: { view: 'loser', raffles: raffleList, totalEarned: await loadTotalEarned(session) },
