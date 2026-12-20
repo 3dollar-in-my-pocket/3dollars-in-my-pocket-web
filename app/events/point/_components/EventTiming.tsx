@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { type ReactNode, useSyncExternalStore } from 'react';
 import { POINT_EVENT_SCHEDULE } from '@/src/config/PointEvent';
 import { formatDday, isPast } from '@/src/utils/pointEvent';
 import styles from '../point.module.css';
@@ -76,4 +76,23 @@ export function MyPointCtaLabel({
 }) {
   const announced = useSyncExternalStore(subscribe, isAnnounced, () => initialAnnounced);
   return announced ? '당첨 여부 보기' : beforeLabel;
+}
+
+function isEnded() {
+  return isPast(POINT_EVENT_SCHEDULE.endAt);
+}
+
+/**
+ * 이벤트 참여 기간(endAt)이 끝나면 children 을 숨긴다.
+ * 첫 렌더는 서버가 계산한 값(initialEnded)을 쓰고, 이후 브라우저 시각으로 맞춘다 (캐시된 페이지 대비).
+ */
+export function UntilEventEnd({
+  initialEnded,
+  children,
+}: {
+  initialEnded: boolean;
+  children: ReactNode;
+}) {
+  const ended = useSyncExternalStore(subscribe, isEnded, () => initialEnded);
+  return ended ? null : children;
 }

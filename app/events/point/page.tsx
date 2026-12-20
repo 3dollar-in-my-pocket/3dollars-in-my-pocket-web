@@ -12,7 +12,7 @@ import {
   sharedRaffleCost,
 } from '@/src/utils/pointEvent';
 import EarnSection from './_components/EarnSection';
-import { EventDday, EventTimeline, MyPointCtaLabel } from './_components/EventTiming';
+import { EventDday, EventTimeline, MyPointCtaLabel, UntilEventEnd } from './_components/EventTiming';
 import SectionHeader from './_components/SectionHeader';
 import styles from './point.module.css';
 
@@ -202,10 +202,12 @@ export default async function PointEventPage() {
           </ol>
         </section>
 
-        <section id="earn" className={styles.section}>
-          <SectionHeader kicker="포인트 모으는 법" title="활동하면 바로 적립돼요" />
-          <EarnSection />
-        </section>
+        <UntilEventEnd initialEnded={isPast(endAt)}>
+          <section id="earn" className={styles.section}>
+            <SectionHeader kicker="포인트 모으는 법" title="활동하면 바로 적립돼요" />
+            <EarnSection />
+          </section>
+        </UntilEventEnd>
 
         <section className={`${styles.section} ${styles.sectionGray}`}>
           <SectionHeader kicker="일정" title="이렇게 진행돼요" />
